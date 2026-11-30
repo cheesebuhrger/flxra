@@ -116,13 +116,55 @@ WCAG AA needs 4.5:1 for body text and 3:1 for large text or UI. `secondary` miss
 
 **For the user to decide:** fluid or stepped for the page layer; the min and max viewport; whether the component layer uses container queries now or from step 6.
 
+### 3b. Column grid (pulled forward from roadmap §5)
+
+Gutters and margins are grid values, so the grid is decided together with spacing. Moving the portfolio's sections onto it (a visible change, reviewed section by section) stays in step 5.
+
+- **Columns:** 4 / 8 / 12 (below `md` / `md` / `lg` and up).
+- **Fluid spacing, stepped columns:** gutters and margins are fluid tokens, but the number of columns switches at breakpoints. The grid becomes the one place where breakpoints remain.
+- **Margin and gutter are separate tokens**, both fluid, so the outer margin can grow faster than the gutter on large screens.
+- **Named lines** (`full`, `wide`, `content`) for full-bleed and breakout sections, without wrapper elements. The content area is capped at 2400px and centred (roadmap decision 3).
+- **Nesting:**
+  - Layout blocks use `grid-template-columns: subgrid`, so a nested block borrows the page's columns and gutters at every breakpoint, and named lines carry through.
+  - **Spans are named fractions, not column counts:**
+
+    | Span | 4 | 8 | 12 |
+    |---|---|---|---|
+    | `full` | 4 | 8 | 12 |
+    | `three-quarters` | 3 | 6 | 9 |
+    | `half` | 2 | 4 | 6 |
+    | `quarter` | 1 | 2 | 3 |
+    | `third` / `two-thirds` | ? | ? | 4 / 8 |
+
+    Thirds only divide 12, so their fallback at 4 and 8 columns is a design decision for 4a.
+  - **Rule 1:** layout blocks (sections, case-study blocks, the hero) subgrid and use named spans.
+  - **Rule 2:** self-contained components (cards, buttons, a dialog) don't subgrid. They fill their cell and adapt with container queries.
+  - **Rule 3:** a nested split is allowed only if it divides its parent's span at every breakpoint.
+- **Delivered as:** grid variables in `@flxra/tokens`, plus either a `grid.css` or a `<Grid>` component; which one is decided in 4b.
+- **A G-key overlay** for development, to show the columns over the page.
+
 ### 4. Typography
 
 This stays a later step, as decided. Topic 3 should still be settled with type in mind, because the fluid method and the min/max viewport will be shared.
 
+### Decisions so far (2026-11-30)
+
+1. **Source format: open.** The iOS app changes the trade-off. Style Dictionary is a multi-platform token compiler (web, iOS, Android) and isn't tied to Figma. DTCG is a vendor-neutral W3C community format. The JSON would hold *intent* (for example `gutter: {min, max}`), which becomes `clamp()` on the web and fixed or size-class values in Swift. Generating JSON *from* CSS was considered and rejected: CSS has no type information, and its web-only parts (`clamp`, `vw`, media and container queries) don't translate to other platforms. **Recommendation: DTCG JSON + Style Dictionary if the iOS app is still planned.** Waiting on the user.
+2. **Tiers and naming:** accepted, meaning three tiers, `{category}-{role}-{variant}-{state}` names, one primitive ramp, and an `inverse` theme scope instead of `-negative`.
+3. **Text colour:** theme scopes with solid text colours; transparency only for scrims, overlays, state layers and borders.
+   - Where a surface should tint its text ("ink on tinted paper"), that surface's text colour is a **pre-computed multiply** of the text and surface colours, worked out at build time.
+   - **Live `mix-blend-mode` is used only on purpose,** for example text over imagery. It blends with everything behind it, flips direction on dark surfaces, can't be contrast-checked, and creates stacking contexts.
+   - Final values are chosen on the comparison page.
+4. **Spacing:** fluid page-layer tokens; the component layer uses the static scale with size variants and container queries. Impact is judged on the comparison page.
+5. **Grid:** as in 3b. Still open: the thirds fallback, and `grid.css` vs `<Grid>`.
+
 ### How 4a is run
 
-- **A working session:** this plan, plus a side-by-side page showing each option (opacity vs solid text on each surface; stepped vs fluid spacing at several widths), so the choices can be *seen*, not just read about.
+- **A working session:** this plan, plus a comparison page:
+  - on each surface: opacity (today), solid, pre-computed multiply, and live `mix-blend-mode`, each with its contrast ratio;
+  - a grid and spacing preview: the real column grid over the home intro and a case-study section at phone, tablet and desktop widths, plus in-between widths, stepped vs fluid.
+
+  This way the choices can be *seen*, not just read about.
 - **Recording:** the decisions go into this plan, and "Token design" is rewritten to match.
 - **Review:** the revised plan goes to Fable before 4b.
 
