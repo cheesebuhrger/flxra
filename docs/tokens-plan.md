@@ -120,7 +120,7 @@ WCAG AA needs 4.5:1 for body text and 3:1 for large text or UI. `secondary` miss
 
 Gutters and margins are grid values, so the grid is decided together with spacing. Moving the portfolio's sections onto it (a visible change, reviewed section by section) stays in step 5.
 
-- **Columns: 6 / 12 (recommended) or 4 / 8 / 12; confirm on the comparison page.**
+- **Columns: 6 / 12 (decided 2026-11-30 on the comparison page).**
   - The user first chose 4/8/12, then questioned it because thirds don't divide 4 or 8.
   - 6 below `md` and 12 from `md` up gives halves and thirds at every size. Only quarters need a fallback, and quarter → half always gives a clean 2 × 2. 4/8/12 needs a thirds fallback, which leaves a lone item (2 + 1) or stacks.
   - 12 = 2 × 6, so subgridded nesting never lands between columns. Only one breakpoint changes the column count.
@@ -160,12 +160,19 @@ This stays a later step, as decided. Topic 3 should still be settled with type i
 
 1. **Source format: DTCG JSON + Style Dictionary** (decided 2026-11-30). The user is building an iOS app, learning Swift first, and it will use Flxra. Style Dictionary is a multi-platform token compiler (web, iOS, Android) and isn't tied to Figma. DTCG is a vendor-neutral W3C community format. The JSON holds *intent* (for example `gutter: {min, max}`): web transforms turn it into `clamp()` and theme scopes, and the Swift output gets fixed or size-class values. Generating JSON *from* CSS was rejected: CSS has no type information, and its web-only parts don't translate. `@flxra/tokens` gains a build step; the shipped `tokens.css` is still a readable, committed file, so web users see no difference. Figma sync is possible later but isn't the reason.
 2. **Tiers and naming:** accepted, meaning three tiers, `{category}-{role}-{variant}-{state}` names, one primitive ramp, and an `inverse` theme scope instead of `-negative`.
-3. **Text colour:** theme scopes with solid text colours; transparency only for scrims, overlays, state layers and borders.
-   - Where a surface should tint its text ("ink on tinted paper"), that surface's text colour is a **pre-computed multiply** of the text and surface colours, worked out at build time.
-   - **Live `mix-blend-mode` is used only on purpose,** for example text over imagery. It blends with everything behind it, flips direction on dark surfaces, can't be contrast-checked, and creates stacking contexts.
-   - Final values are chosen on the comparison page.
-4. **Spacing:** fluid page-layer tokens; the component layer uses the static scale with size variants and container queries. Impact is judged on the comparison page.
-5. **Grid:** as in 3b. Still open: 6/12 vs 4/8/12 (decided on the comparison page), and `grid.css` vs `<Grid>`.
+3. **Text colour** (decided 2026-11-30, on the comparison page):
+   - Theme scopes with solid text colours. Transparency only for scrims, overlays, state layers and borders. Live `mix-blend-mode` only on purpose, for example text over imagery.
+   - **One ink per theme, multiplied into each surface** (screened on dark), computed at build time into a solid value per surface scope. For a neutral ink this equals today's opacity maths exactly: black at *a*% over a surface is the same as multiplying a neutral grey into it. So today's look is kept, and coloured inks also work.
+   - **Secondary text is raised to 4.5:1** (WCAG AA) on every surface in its theme, using one ink that passes on the darkest surface.
+   - **Tertiary text becomes disabled text,** which WCAG exempts from contrast minimums.
+   - **Role names are being explored:** primary / secondary / tertiary may be renamed (see the conversation's naming options).
+4. **Spacing** (decided 2026-11-30):
+   - **Fluid within each column regime:** the gutter grows 16 → 24px from 360 to 767px (6 columns), then 24 → 32px from 768px to a maximum width still to choose (1280 / 1440 / 1920). Both ranges meet at 24px, so only the column count changes at 768px. Stack spacing follows the same pattern: 32 → 48 → 64px.
+   - **The outer margin** has the same values as the gutter but its own alias (`--flxra-space-margin`), so a developer can change one without the other.
+   - The component layer uses the static scale, with size variants and container queries.
+5. **Grid** (decided 2026-11-30): **6 / 12 columns.** Six below 768px, twelve from 768px up; quarters fall back to halves on phones.
+   - **Padded subgrid cards** keep page alignment. Padding on a subgrid container insets only the content of its edge tracks; its inner column lines stay the page's lines. Verified in Chrome: a full-width card with padding has its right half starting exactly on page column 7 at 800, 1280 and 1920px.
+   - Still open: `grid.css` vs `<Grid>`.
 
 ### How 4a is run
 
