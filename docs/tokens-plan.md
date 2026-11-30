@@ -120,7 +120,13 @@ WCAG AA needs 4.5:1 for body text and 3:1 for large text or UI. `secondary` miss
 
 Gutters and margins are grid values, so the grid is decided together with spacing. Moving the portfolio's sections onto it (a visible change, reviewed section by section) stays in step 5.
 
-- **Columns:** 4 / 8 / 12 (below `md` / `md` / `lg` and up).
+- **Columns: 6 / 12 (recommended) or 4 / 8 / 12; confirm on the comparison page.**
+  - The user first chose 4/8/12, then questioned it because thirds don't divide 4 or 8.
+  - 6 below `md` and 12 from `md` up gives halves and thirds at every size. Only quarters need a fallback, and quarter → half always gives a clean 2 × 2. 4/8/12 needs a thirds fallback, which leaves a lone item (2 + 1) or stacks.
+  - 12 = 2 × 6, so subgridded nesting never lands between columns. Only one breakpoint changes the column count.
+  - Today's tablet layouts use 2, 4 and 6 columns (Footer, the Hero's 6, the text blocks), which a 12-column tablet grid covers and an 8-column one doesn't.
+  - The cost: 41px phone columns at 360px wide, against 70px with 4 columns.
+  - **Precedents:** Material 3 uses 4/8/12; Carbon 4/8/16; Bootstrap 12 everywhere with responsive spans; GOV.UK fraction-named columns that stack on phones.
 - **Fluid spacing, stepped columns:** gutters and margins are fluid tokens, but the number of columns switches at breakpoints. The grid becomes the one place where breakpoints remain.
 - **Margin and gutter are separate tokens**, both fluid, so the outer margin can grow faster than the gutter on large screens.
 - **Named lines** (`full`, `wide`, `content`) for full-bleed and breakout sections, without wrapper elements. The content area is capped at 2400px and centred (roadmap decision 3).
@@ -128,15 +134,18 @@ Gutters and margins are grid values, so the grid is decided together with spacin
   - Layout blocks use `grid-template-columns: subgrid`, so a nested block borrows the page's columns and gutters at every breakpoint, and named lines carry through.
   - **Spans are named fractions, not column counts:**
 
-    | Span | 4 | 8 | 12 |
-    |---|---|---|---|
-    | `full` | 4 | 8 | 12 |
-    | `three-quarters` | 3 | 6 | 9 |
-    | `half` | 2 | 4 | 6 |
-    | `quarter` | 1 | 2 | 3 |
-    | `third` / `two-thirds` | ? | ? | 4 / 8 |
+    With 6 / 12:
 
-    Thirds only divide 12, so their fallback at 4 and 8 columns is a design decision for 4a.
+    | Span | 6 | 12 |
+    |---|---|---|
+    | `full` | 6 | 12 |
+    | `two-thirds` | 4 | 8 |
+    | `half` | 3 | 6 |
+    | `third` | 2 | 4 |
+    | `quarter` | 3 (falls back to half, giving 2 × 2) | 3 |
+    | `sixth` | 1 | 2 |
+
+    With 4 / 8 / 12, `third` and `two-thirds` only divide 12, so they need a fallback at 4 and 8 columns.
   - **Rule 1:** layout blocks (sections, case-study blocks, the hero) subgrid and use named spans.
   - **Rule 2:** self-contained components (cards, buttons, a dialog) don't subgrid. They fill their cell and adapt with container queries.
   - **Rule 3:** a nested split is allowed only if it divides its parent's span at every breakpoint.
@@ -149,14 +158,14 @@ This stays a later step, as decided. Topic 3 should still be settled with type i
 
 ### Decisions so far (2026-11-30)
 
-1. **Source format: open.** The iOS app changes the trade-off. Style Dictionary is a multi-platform token compiler (web, iOS, Android) and isn't tied to Figma. DTCG is a vendor-neutral W3C community format. The JSON would hold *intent* (for example `gutter: {min, max}`), which becomes `clamp()` on the web and fixed or size-class values in Swift. Generating JSON *from* CSS was considered and rejected: CSS has no type information, and its web-only parts (`clamp`, `vw`, media and container queries) don't translate to other platforms. **Recommendation: DTCG JSON + Style Dictionary if the iOS app is still planned.** Waiting on the user.
+1. **Source format: DTCG JSON + Style Dictionary** (decided 2026-11-30). The user is building an iOS app, learning Swift first, and it will use Flxra. Style Dictionary is a multi-platform token compiler (web, iOS, Android) and isn't tied to Figma. DTCG is a vendor-neutral W3C community format. The JSON holds *intent* (for example `gutter: {min, max}`): web transforms turn it into `clamp()` and theme scopes, and the Swift output gets fixed or size-class values. Generating JSON *from* CSS was rejected: CSS has no type information, and its web-only parts don't translate. `@flxra/tokens` gains a build step; the shipped `tokens.css` is still a readable, committed file, so web users see no difference. Figma sync is possible later but isn't the reason.
 2. **Tiers and naming:** accepted, meaning three tiers, `{category}-{role}-{variant}-{state}` names, one primitive ramp, and an `inverse` theme scope instead of `-negative`.
 3. **Text colour:** theme scopes with solid text colours; transparency only for scrims, overlays, state layers and borders.
    - Where a surface should tint its text ("ink on tinted paper"), that surface's text colour is a **pre-computed multiply** of the text and surface colours, worked out at build time.
    - **Live `mix-blend-mode` is used only on purpose,** for example text over imagery. It blends with everything behind it, flips direction on dark surfaces, can't be contrast-checked, and creates stacking contexts.
    - Final values are chosen on the comparison page.
 4. **Spacing:** fluid page-layer tokens; the component layer uses the static scale with size variants and container queries. Impact is judged on the comparison page.
-5. **Grid:** as in 3b. Still open: the thirds fallback, and `grid.css` vs `<Grid>`.
+5. **Grid:** as in 3b. Still open: 6/12 vs 4/8/12 (decided on the comparison page), and `grid.css` vs `<Grid>`.
 
 ### How 4a is run
 
