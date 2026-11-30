@@ -6,6 +6,8 @@ The point of this step is the **pipeline**, not the content: once a trivial comp
 
 Drafted and approved 2026-11-19. Reviewed by Fable the same day; see the end.
 
+**Revised 2026-11-30: build first, publish later.** Step 3 ends *before* the first npm publish. The repo, build, CI, test consumers and docs deploy (https://flxra.vercel.app) are done; the publishing items move to a separate "go public" step once Flxra is a proven system. See "Building before publishing" at the end.
+
 ## Decisions (approved 2026-11-19)
 
 1. **Repo visibility:** public. Others are meant to use it, npm provenance links to a public source, and the repo is part of the portfolio piece.
@@ -231,6 +233,8 @@ Then:
 - **First CI release:** a changeset releases `0.1.1` through the Version Packages PR, proving the full pipeline.
 - **Portfolio check:** install `@flxra/tokens@0.1.1` in a temp copy of the portfolio. Only to confirm it installs; the real adoption is step 4.
 
+**Status (2026-11-30):** push ✅, Vercel ✅ (https://flxra.vercel.app). Everything from "First publish" on is **deferred** to the go-public step (see "Building before publishing").
+
 ## Verification
 
 - **Locally:**
@@ -294,3 +298,23 @@ What changed from the plan while building commits 1–6, each verified:
   - the `dist` cleanup works on Windows;
   - the `lint` task is removed until a linter exists, since it was a no-op. That replaces "lint" in the CI and verification steps above.
   - Rejected after checking: "a minor release would jump to `1.0.0` through the peer dependency". The simulation above shows Changesets v3 with `fixed` produces `0.2.0` for both.
+
+## Building before publishing (decided 2026-11-30)
+
+The user chose to build Flxra out privately and publish once it's a proven system, the internal-first route many company systems take, over publishing `0.1.0` now to prove the pipeline. Fable reviewed both routes the same day: either is sound. The cost of waiting is that trusted publishing, the GitHub App and the Version Packages PR stay unproven until launch day.
+
+**During the private phase:**
+- **Inside this repo nothing changes.** The docs app consumes the packages through workspaces; CI and `test:consumer` keep testing the packed tarballs on every PR.
+- **Versioning continues without publishing.** Every package PR still needs a changeset (CI enforces it). To cut an internal version, run `npx changeset version` locally in a PR: it bumps both packages (they're `fixed`) and writes `CHANGELOG.md`. The release workflow stays skipped while `RELEASE_APP_CLIENT_ID` is unset, so nothing can publish by accident. `changeset version` doesn't publish.
+- **The portfolio consumes vendored tarballs.** `npm pack` each package, commit the `.tgz` files to the portfolio under `vendor/flxra/`, and depend on them with `"@flxra/tokens": "file:vendor/flxra/flxra-tokens-<version>.tgz"`. npm installs a tarball exactly as it installs from the registry (same `files`, `exports` and peer dependencies), and Vercel can build it because the file is in the repo. A `file:` path *outside* the repo, or `npm link`, would not.
+  - **Never overwrite a `.tgz` under the same version.** Any change means a new changeset, a new version and a new file. Install it with `npm install ./vendor/flxra/<file>.tgz` so the lockfile's integrity hash updates. A re-packed tarball with the same version installs stale contents from a warm cache and fails with `EINTEGRITY` from a clean one (on Vercel). Check with `npm ci --cache "$(mktemp -d)"`.
+- **The docs site** at https://flxra.vercel.app is public. Turn on Vercel deployment protection if it should be private too.
+
+**Go-public step** (when the user decides Flxra is ready):
+1. Re-run this plan's pre-publish checks: clean build, typecheck, `test:consumer`, `npm pack --dry-run` in each package.
+2. Publish the current internal version by hand (`@flxra/tokens` first, then `@flxra/ui`). The first public version doesn't have to be `0.1.0`.
+3. Add trusted publishers on npm, then turn on "disallow tokens".
+4. Create the GitHub App and set `RELEASE_APP_CLIENT_ID` / `RELEASE_APP_PRIVATE_KEY`, then branch protection.
+5. Prove the pipeline: a changeset releases the next patch through the Version Packages PR, with provenance.
+6. In the portfolio, replace each `file:vendor/flxra/...` with the published range (`^x.y.z`), delete `vendor/flxra/`, reinstall, and confirm a zero pixel diff.
+7. Update the README status lines if the stability promise changes.
